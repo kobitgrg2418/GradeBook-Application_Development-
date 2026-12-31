@@ -1,0 +1,145 @@
+@using System.ComponentModel.DataAnnotations
+@inject IStudentService StudentService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            @if (_error != "")
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+            }
+
+            <div class="d-flex align-center gap-4 mb-4">
+                <StudentAvatar Photo="Student.Photo" Name="@Student.FullName" Class="photo-preview" />
+                <div>
+                    <MudFileUpload T="IBrowserFile" Accept=".jpg,.jpeg,.png" FilesChanged="LoadPhotoAsync">
+                        <CustomContent>
+                            <MudButton Variant="Variant.Outlined" OnClick="@(() => context.OpenFilePickerAsync())">
+                                Choose photo
+                            </MudButton>
+                        </CustomContent>
+                        <SelectedTemplate></SelectedTemplate>
+                    </MudFileUpload>
+                    <MudText Typo="Typo.caption">JPG or PNG, up to 2 MB</MudText>
+                </div>
+            </div>
+
+            <MudGrid Spacing="3">
+                <MudItem xs="7">
+                    <MudTextField @bind-Value="Student.FullName" Label="Full name" Variant="Variant.Outlined"
+                                  Immediate="true" Required="true" RequiredError="Enter the student's name" />
+                </MudItem>
+                <MudItem xs="5">
+                    <MudTextField @bind-Value="Student.StudentNumber" Label="Student ID" Variant="Variant.Outlined"
+                                  Required="true" RequiredError="Enter the student ID"
+                                  Validation="@(new Func<string, string?>(CheckStudentNumber))" />
+                </MudItem>
+                <MudItem xs="7">
+                    <MudTextField @bind-Value="Student.Email" Label="Email" Variant="Variant.Outlined"
+                                  Validation="@(new Func<string, string?>(CheckEmail))" />
+                </MudItem>
+                <MudItem xs="5">
+                    <MudTextField @bind-Value="Student.Phone" Label="Phone" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="7">
+                    <MudSelect @bind-Value="Student.ProgrammeId" Label="Programme" Variant="Variant.Outlined"
+                               Validation="@(new Func<int, string?>(id => id == 0 ? "Choose a programme" : null))"
+                               ToStringFunc="@(id => Programmes.Find(p => p.Id == id)?.Name ?? "")">
+                        @foreach (var programme in Programmes)
+                        {
+                            <MudSelectItem Value="programme.Id">@programme.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="5">
+                    <MudDatePicker @bind-Date="Student.DateOfBirth" Label="Date of birth" Variant="Variant.Outlined"
+                                   MaxDate="DateTime.Today" DateFormat="dd/MM/yyyy" OpenTo="OpenTo.Year" />
+                </MudItem>
+                <MudItem xs="7">
+                    <MudSelect @bind-Value="Student.SemesterId" Label="Semester" Variant="Variant.Outlined"
+                               Validation="@(new Func<int, string?>(id => id == 0 ? "Choose a semester" : null))"
+                               ToStringFunc="@(id => Semesters.Find(s => s.Id == id)?.DisplayName ?? "")">
+                        @foreach (var semester in Semesters)
+                        {
+                            <MudSelectItem Value="semester.Id">@semester.DisplayName</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="5">
+                    <MudTextField @bind-Value="Student.ClassGroup" Label="Class" Variant="Variant.Outlined" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Save student</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const long MaxPhotoBytes = 2 * 1024 * 1024;
+
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter] public Student Student { get; set; } = new();
+    [Parameter] public List<Programme> Programmes { get; set; } = [];
+    [Parameter] public List<Semester> Semesters { get; set; } = [];
+
+    private MudForm _form = default!;
+    private string _error = "";
+
+    private static string? CheckStudentNumber(string value) =>
+        !string.IsNullOrEmpty(value) && !value.All(char.IsDigit) ? "Use digits only" : null;
+
+    // Email is optional, so only check it when something was typed.
+    private static string? CheckEmail(string value) =>
+        string.IsNullOrWhiteSpace(value) || new EmailAddressAttribute().IsValid(value)
+            ? null
+            : "Enter a valid email address";
+
+    private async Task LoadPhotoAsync(IBrowserFile? file)
+    {
+        if (file is null)
+        {
+            return;
+        }
+
+        if (file.Size > MaxPhotoBytes)
+        {
+            _error = "The photo is larger than 2 MB. Choose a smaller one.";
+            return;
+        }
+
+        try
+        {
+            using var buffer = new MemoryStream();
+            await file.OpenReadStream(MaxPhotoBytes).CopyToAsync(buffer);
+            Student.Photo = buffer.ToArray();
+            _error = "";
+        }
+        catch (IOException)
+        {
+            _error = "The photo could not be read. Try another file.";
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        var result = await StudentService.SaveAsync(Student);
+        if (result.Success)
+        {
+            Dialog.Close();
+        }
+        else
+        {
+            _error = result.Message;
+        }
+    }
+}

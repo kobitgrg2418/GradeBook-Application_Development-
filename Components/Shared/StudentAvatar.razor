@@ -1,0 +1,23 @@
+@* Shows the student's photo, or their initials when there is no photo. *@
+
+<MudAvatar Color="Color.Primary" Variant="Variant.Outlined" Class="@Class">
+    @if (Photo is { Length: > 0 })
+    {
+        <MudImage Src="@PhotoUrl" Alt="@($"Photo of {Name}")" ObjectFit="ObjectFit.Cover" />
+    }
+    else
+    {
+        @Initials
+    }
+</MudAvatar>
+
+@code {
+    [Parameter] public byte[]? Photo { get; set; }
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public string Class { get; set; } = "";
+
+    private string PhotoUrl => $"data:image;base64,{Convert.ToBase64String(Photo!)}";
+
+    private string Initials => string.Concat(
+        Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpper(word[0])));
+}

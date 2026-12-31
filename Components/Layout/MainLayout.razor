@@ -1,0 +1,26 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="AppTheme.Theme" IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<div class="app-shell @(_isDarkMode ? "theme-dark" : "theme-light")">
+    <aside class="side-menu">
+        <div class="brand">GradeBook</div>
+        <nav>
+            <NavLink href="" Match="NavLinkMatch.All"><span>01</span> Students</NavLink>
+            <NavLink href="subjects"><span>02</span> Subjects</NavLink>
+        </nav>
+        <MudSwitch @bind-Value="_isDarkMode" Color="Color.Secondary" Label="Dark theme" Class="mt-auto" />
+    </aside>
+
+    <main>
+        @Body
+    </main>
+</div>
+
+@code {
+    // TODO: save this choice with the user's settings once the database is added.
+    private bool _isDarkMode = true;
+}

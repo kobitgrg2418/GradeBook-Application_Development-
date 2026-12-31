@@ -1,0 +1,57 @@
+@* A ring made of dots. Each segment colours its share of the ring; the rest stays faint. *@
+
+<div class="dot-ring">
+    <svg viewBox="0 0 120 120" role="img" aria-label="@Label">
+        @for (int i = 0; i < DotCount; i++)
+        {
+            double angle = 2 * Math.PI * i / DotCount - Math.PI / 2;
+            double x = 60 + 52 * Math.Cos(angle);
+            double y = 60 + 52 * Math.Sin(angle);
+            <rect class="dot @CssClassFor(i)" style="--i: @i" x="@Format(x - 2)" y="@Format(y - 2)" width="4" height="4" />
+        }
+    </svg>
+    <div class="dot-ring-centre">
+        <span class="display-number"><CountUp Value="CentreValue" Suffix="@CentreSuffix" /></span>
+        <span class="card-caption">@Caption</span>
+    </div>
+</div>
+
+@code {
+    private const int DotCount = 50;
+
+    public record Segment(double Value, string CssClass);
+
+    /// <summary>The value that fills the whole ring, e.g. 100 for percentages.</summary>
+    [Parameter] public double Total { get; set; } = 100;
+    [Parameter] public List<Segment> Segments { get; set; } = [];
+    [Parameter] public int CentreValue { get; set; }
+    [Parameter] public string CentreSuffix { get; set; } = "";
+    [Parameter] public string Caption { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "";
+
+    private string CssClassFor(int dotIndex)
+    {
+        if (Total <= 0)
+        {
+            return "dot-faint";
+        }
+
+        // Turn the dot's position into a value, then find which segment covers it.
+        double dotValue = (dotIndex + 0.5) / DotCount * Total;
+        double end = 0;
+        foreach (Segment segment in Segments)
+        {
+            end += segment.Value;
+            if (dotValue < end)
+            {
+                return segment.CssClass;
+            }
+        }
+
+        return "dot-faint";
+    }
+
+    // SVG needs a dot as the decimal separator, whatever the Windows region is.
+    private static string Format(double value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

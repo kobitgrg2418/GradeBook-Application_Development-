@@ -1,0 +1,45 @@
+@* Shows a whole number and counts smoothly to the new value whenever it changes. *@
+@using System.Diagnostics
+@implements IDisposable
+
+@_shown@Suffix
+
+@code {
+    private const double DurationMs = 700;
+
+    [Parameter] public int Value { get; set; }
+    [Parameter] public string Suffix { get; set; } = "";
+
+    private int _shown;
+    private int _target;
+    private CancellationTokenSource? _animation;
+
+    protected override void OnParametersSet()
+    {
+        if (Value == _target)
+        {
+            return;
+        }
+
+        _target = Value;
+        _animation?.Cancel();
+        _animation = new CancellationTokenSource();
+        _ = AnimateAsync(_shown, _target, _animation.Token);
+    }
+
+    private async Task AnimateAsync(int from, int to, CancellationToken token)
+    {
+        var clock = Stopwatch.StartNew();
+        while (_shown != to && !token.IsCancellationRequested)
+        {
+            // Ease out: starts fast and slows down near the end.
+            double progress = Math.Min(clock.ElapsedMilliseconds / DurationMs, 1);
+            double eased = 1 - Math.Pow(1 - progress, 3);
+            _shown = (int)Math.Round(from + (to - from) * eased);
+            StateHasChanged();
+            await Task.Delay(16);
+        }
+    }
+
+    public void Dispose() => _animation?.Cancel();
+}

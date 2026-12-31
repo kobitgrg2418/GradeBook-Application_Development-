@@ -1,0 +1,211 @@
+@page "/"
+@inject IStudentService StudentService
+@inject ILookupService LookupService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<h1 tabindex="-1">Students</h1>
+
+<div class="card-row">
+    <section class="card">
+        <div class="card-title"><span>01</span> Enrolled</div>
+        <div class="hero-number"><CountUp Value="_students.Count" /><i></i></div>
+        <div class="card-footer">
+            <span class="card-caption">students on record</span>
+            <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" aria-label="Add student"
+                    OnClick="@(() => OpenFormAsync(new Student()))" />
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-title"><span>02</span> By programme</div>
+        @foreach (var programme in _programmes)
+        {
+            int count = _students.Count(s => s.ProgrammeId == programme.Id);
+            <div class="unit-row">
+                <div>
+                    <div class="card-caption">@programme.Name</div>
+                    <div class="units">
+                        @for (int i = 0; i < count; i++)
+                        {
+                            <b style="--i: @i"></b>
+                        }
+                    </div>
+                </div>
+                <span class="display-number"><CountUp Value="count" /></span>
+            </div>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-title"><span>03</span> Status</div>
+        <div class="ring-with-legend">
+            <DotRing Total="_students.Count" CentreValue="ActiveCount" Caption="active"
+                     Segments="@([new(ActiveCount, "dot-strong"), new(InactiveCount, "dot-accent")])"
+                     Label="@($"{ActiveCount} active and {InactiveCount} inactive students")" />
+            <div>
+                <div class="legend"><b class="dot-strong"></b> Active <span class="display-number">@ActiveCount</span></div>
+                <div class="legend"><b class="dot-accent"></b> Inactive <span class="display-number">@InactiveCount</span></div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="filters">
+        <MudTextField @bind-Value="_searchText" Immediate="true" Placeholder="Search by name or student ID"
+                      aria-label="Search by name or student ID"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+        <MudSelect T="int?" @bind-Value="_programmeId" Placeholder="All programmes" aria-label="Programme"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+            @foreach (var programme in _programmes)
+            {
+                <MudSelectItem T="int?" Value="programme.Id">@programme.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudSwitch @bind-Value="_showInactive" Color="Color.Secondary" Label="Show inactive" />
+    </div>
+
+    <MudTable Items="_students" Filter="MatchesFilters" Hover="true" Dense="true" Elevation="0"
+              RowsPerPage="6" Loading="_isLoading">
+        <HeaderContent>
+            <MudTh>
+                <MudTableSortLabel SortBy="new Func<Student, object>(s => s.FullName)">Name</MudTableSortLabel>
+            </MudTh>
+            <MudTh Style="white-space: nowrap">
+                <MudTableSortLabel SortBy="new Func<Student, object>(s => s.StudentNumber)">Student ID</MudTableSortLabel>
+            </MudTh>
+            <MudTh>Programme</MudTh>
+            <MudTh>Semester</MudTh>
+            <MudTh>Class</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd>
+                <div class="d-flex align-center gap-3">
+                    <StudentAvatar Photo="context.Photo" Name="@context.FullName" />
+                    <div>
+                        <div>@context.FullName</div>
+                        <MudText Typo="Typo.caption">@context.Email</MudText>
+                    </div>
+                </div>
+            </MudTd>
+            <MudTd>@context.StudentNumber</MudTd>
+            <MudTd>@ProgrammeName(context.ProgrammeId)</MudTd>
+            <MudTd>@SemesterName(context.SemesterId)</MudTd>
+            <MudTd>@context.ClassGroup</MudTd>
+            <MudTd>
+                <span class="legend"><b class="@(context.IsActive ? "dot-strong" : "dot-accent")"></b> @(context.IsActive ? "Active" : "Inactive")</span>
+            </MudTd>
+            <MudTd Style="text-align: right">
+                <MudMenu Icon="@Icons.Material.Filled.MoreVert" Dense="true" AriaLabel="@($"Actions for {context.FullName}")">
+                    <MudMenuItem OnClick="@(() => OpenFormAsync(context))">Edit</MudMenuItem>
+                    <MudMenuItem OnClick="@(() => ToggleActiveAsync(context))">
+                        @(context.IsActive ? "Deactivate" : "Reactivate")
+                    </MudMenuItem>
+                    <MudMenuItem OnClick="@(() => DeleteAsync(context))">Delete</MudMenuItem>
+                </MudMenu>
+            </MudTd>
+        </RowTemplate>
+        <NoRecordsContent>
+            <MudText Class="pa-4">No students match your search.</MudText>
+        </NoRecordsContent>
+        <PagerContent>
+            <MudTablePager PageSizeOptions="[6, 12, 24]" />
+        </PagerContent>
+    </MudTable>
+</section>
+
+@code {
+    private List<Student> _students = [];
+    private List<Programme> _programmes = [];
+    private List<Semester> _semesters = [];
+
+    private string _searchText = "";
+    private int? _programmeId;
+    private bool _showInactive;
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _programmes = await LookupService.GetProgrammesAsync();
+        _semesters = await LookupService.GetSemestersAsync();
+        await LoadStudentsAsync();
+        _isLoading = false;
+    }
+
+    private int ActiveCount => _students.Count(s => s.IsActive);
+    private int InactiveCount => _students.Count - ActiveCount;
+
+    private async Task LoadStudentsAsync() => _students = await StudentService.GetAllAsync();
+
+    private bool MatchesFilters(Student student)
+    {
+        if (!student.IsActive && !_showInactive)
+        {
+            return false;
+        }
+
+        if (_programmeId is not null && student.ProgrammeId != _programmeId)
+        {
+            return false;
+        }
+
+        // Clearing the text box sets the value to null, so treat null as "no search".
+        string search = _searchText?.Trim() ?? "";
+        return student.FullName.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || student.StudentNumber.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string ProgrammeName(int id) => _programmes.Find(p => p.Id == id)?.Name ?? "Not set";
+
+    private string SemesterName(int id) => _semesters.Find(s => s.Id == id)?.DisplayName ?? "Not set";
+
+    private async Task OpenFormAsync(Student student)
+    {
+        var parameters = new DialogParameters<StudentDialog>
+        {
+            { d => d.Student, student.Clone() },
+            { d => d.Programmes, _programmes },
+            { d => d.Semesters, _semesters }
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
+
+        string title = student.Id == 0 ? "Add student" : "Edit student";
+        var dialog = await DialogService.ShowAsync<StudentDialog>(title, parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await LoadStudentsAsync();
+            Snackbar.Add("Student saved.", Severity.Success);
+        }
+    }
+
+    private async Task ToggleActiveAsync(Student student)
+    {
+        bool makeActive = !student.IsActive;
+        await StudentService.SetActiveAsync(student.Id, makeActive);
+        await LoadStudentsAsync();
+        Snackbar.Add($"{student.FullName} is now {(makeActive ? "active" : "inactive")}.", Severity.Info);
+    }
+
+    private async Task DeleteAsync(Student student)
+    {
+        bool? confirmed = await DialogService.ShowMessageBoxAsync(
+            "Delete student?",
+            $"{student.FullName} will be removed for good. To keep their records, deactivate them instead.",
+            yesText: "Delete", cancelText: "Cancel");
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        await StudentService.DeleteAsync(student.Id);
+        await LoadStudentsAsync();
+        Snackbar.Add($"{student.FullName} was deleted.", Severity.Info);
+    }
+}

@@ -1,0 +1,466 @@
+/* Fonts are stored in the app so it also works offline. Licence: fonts/OFL.txt */
+@font-face {
+    font-family: "Geist";
+    src: url("fonts/Geist-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+}
+
+@font-face {
+    font-family: "Geist Pixel Circle";
+    src: url("fonts/GeistPixel-Circle.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Geist Pixel Square";
+    src: url("fonts/GeistPixel-Square.woff2") format("woff2");
+}
+
+/* ---- Themes: dark uses round dots, light uses square pixels ----
+   Small text always uses the square font, because the dots are too faint at small sizes. */
+.theme-dark {
+    --display-font: "Geist Pixel Circle";
+    --dot-radius: 50%;
+    --dot-faint: #4a4846;
+    --on-page: #f3efe9;
+    --glow-opacity: 1;
+    --card-background: linear-gradient(160deg, #1d1f20 0, #131415 45%, #0f1011 100%);
+    --well-background: #0d0e0f;
+
+    /* A light top edge plus a near and a far shadow makes a card look raised */
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 2px 4px rgba(0, 0, 0, 0.45), 0 18px 36px -8px rgba(0, 0, 0, 0.6);
+    --shadow-lifted: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 8px rgba(0, 0, 0, 0.45), 0 32px 56px -10px rgba(0, 0, 0, 0.75);
+    --shadow-well: inset 0 3px 8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.theme-light {
+    --display-font: "Geist Pixel Square";
+    --dot-radius: 0;
+    --dot-faint: #bdbdbd;
+    --on-page: #141414;
+    --glow-opacity: 0;
+    --card-background: linear-gradient(160deg, #f0f0f0 0, #e6e6e6 60%, #e1e1e1 100%);
+    --well-background: #dcdcdc;
+
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 4px rgba(0, 0, 0, 0.08), 0 18px 34px -10px rgba(0, 0, 0, 0.24);
+    --shadow-lifted: inset 0 1px 0 #fff, 0 4px 8px rgba(0, 0, 0, 0.1), 0 30px 50px -12px rgba(0, 0, 0, 0.34);
+    --shadow-well: inset 0 3px 7px rgba(0, 0, 0, 0.16), 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ---- Layout ---- */
+.app-shell {
+    display: flex;
+    gap: 16px;
+    min-height: 100vh;
+    padding: 16px;
+    box-sizing: border-box;
+    background: var(--mud-palette-background);
+    color: var(--mud-palette-text-primary);
+    transition: background-color 0.5s;
+}
+
+/* Warm light behind the dark theme. It drifts slowly and fades out in the light theme. */
+.app-shell::before {
+    content: "";
+    position: fixed;
+    top: -45vmax;
+    left: -40vmax;
+    width: 110vmax;
+    height: 110vmax;
+    background: radial-gradient(closest-side, #d9935a 0, rgba(150, 98, 62, 0.6) 40%, transparent 100%);
+    opacity: var(--glow-opacity);
+    transition: opacity 0.5s;
+    animation: drift 16s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+
+.app-shell > * {
+    position: relative;
+}
+
+.app-shell main {
+    flex: 1;
+    min-width: 0;
+}
+
+.side-menu {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    width: 190px;
+    height: calc(100vh - 32px);
+    padding: 22px 16px;
+    box-sizing: border-box;
+    border-radius: 22px;
+    background: var(--card-background);
+    box-shadow: var(--shadow-card);
+}
+
+.brand {
+    padding: 0 8px 28px;
+    font-family: "Geist Pixel Square";
+    font-size: 1.45rem;
+}
+
+.side-menu a {
+    display: block;
+    padding: 10px 8px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    color: var(--mud-palette-text-secondary);
+    transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.side-menu a.active {
+    background: var(--well-background);
+    box-shadow: var(--shadow-well);
+}
+
+.side-menu a span,
+.card-title span {
+    margin-right: 8px;
+    font-family: "Geist Pixel Square";
+}
+
+.side-menu a:hover,
+.side-menu a.active {
+    color: var(--mud-palette-text-primary);
+}
+
+.side-menu a.active::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-left: 10px;
+    border-radius: var(--dot-radius);
+    background: var(--mud-palette-secondary);
+    animation: pop 0.35s ease-out backwards;
+}
+
+h1 {
+    margin: 8px 6px 16px;
+    font-family: var(--display-font);
+    font-size: 2.3rem;
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--on-page);
+}
+
+h2 {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+/* ---- Cards ---- */
+.card {
+    padding: 20px 22px;
+    border-radius: 22px;
+    background: var(--card-background);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+    animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Cards come in one after another */
+.card:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.card:nth-child(3),
+.card-row + .card {
+    animation-delay: 0.16s;
+}
+
+.card-row .card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-lifted);
+}
+
+/* The add button turns on hover and presses in on click */
+.card .mud-fab {
+    box-shadow: var(--shadow-lifted);
+    transition: transform 0.25s ease-out;
+}
+
+.card .mud-fab:hover {
+    transform: rotate(90deg) scale(1.08);
+}
+
+.card .mud-fab:active {
+    transform: rotate(90deg) scale(0.94);
+}
+
+.card-row {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1.25fr;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.split-view {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.card-title {
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+}
+
+.card-caption {
+    font-size: 0.8rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.display-number {
+    font-family: "Geist Pixel Square";
+    font-size: 1.4rem;
+    line-height: 1.1;
+}
+
+.hero-number {
+    font-family: var(--display-font);
+    font-size: 5.2rem;
+    line-height: 1;
+}
+
+.hero-number i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    margin-left: 6px;
+    vertical-align: top;
+    border-radius: 50%;
+    background: var(--mud-palette-secondary);
+    animation: pulse 2.6s ease-out infinite;
+}
+
+/* ---- Dots: one dot per student, the status legend and the ring ---- */
+.unit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.units {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 10px;
+    margin-top: 5px;
+}
+
+.units b,
+.legend b {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--dot-radius);
+    background: var(--mud-palette-text-primary);
+}
+
+/* --i is the position of the dot, so the dots appear in order */
+.units b {
+    animation: pop 0.3s ease-out calc(0.3s + var(--i) * 45ms) backwards;
+}
+
+.legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ring-with-legend {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+}
+
+.ring-with-legend .legend {
+    display: flex;
+    margin: 10px 0;
+}
+
+.legend b.dot-accent {
+    background: var(--mud-palette-secondary);
+}
+
+.dot-ring {
+    position: relative;
+    width: 150px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--well-background);
+    box-shadow: var(--shadow-well);
+}
+
+.dot-ring svg {
+    display: block;
+}
+
+.dot-ring .dot {
+    rx: var(--dot-radius);
+    fill: var(--dot-faint);
+    transition: fill 0.25s calc(var(--i) * 10ms);
+    animation: light-up 0.3s calc(0.25s + var(--i) * 16ms) backwards;
+}
+
+.dot-ring .dot-strong {
+    fill: var(--mud-palette-text-primary);
+}
+
+.dot-ring .dot-accent {
+    fill: var(--mud-palette-secondary);
+}
+
+.dot-ring-centre {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.dot-ring-centre .display-number {
+    font-family: var(--display-font);
+    font-size: 2.1rem;
+}
+
+/* ---- Lists and forms ---- */
+.filters {
+    display: grid;
+    grid-template-columns: 2fr 1.6fr auto;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.component-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+    border-top: 1px solid var(--mud-palette-table-lines);
+    animation: rise 0.35s ease-out backwards;
+}
+
+.card .mud-table {
+    background: transparent;
+}
+
+.card .mud-input-outlined {
+    border-radius: 14px;
+    background: var(--well-background);
+    box-shadow: var(--shadow-well);
+}
+
+.mud-table-body .mud-table-row {
+    transition: background-color 0.2s, box-shadow 0.2s;
+    animation: rise 0.35s ease-out backwards;
+}
+
+.mud-table-body .mud-table-row:nth-child(2) { animation-delay: 0.04s; }
+.mud-table-body .mud-table-row:nth-child(3) { animation-delay: 0.08s; }
+.mud-table-body .mud-table-row:nth-child(4) { animation-delay: 0.12s; }
+.mud-table-body .mud-table-row:nth-child(5) { animation-delay: 0.16s; }
+.mud-table-body .mud-table-row:nth-child(n + 6) { animation-delay: 0.2s; }
+
+.mud-dialog {
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3), 0 48px 90px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* ---- Animations ---- */
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        transform: scale(0);
+    }
+}
+
+@keyframes light-up {
+    from {
+        fill: var(--dot-faint);
+    }
+}
+
+@keyframes pulse {
+    from {
+        box-shadow: 0 0 0 0 var(--mud-palette-secondary);
+    }
+
+    60%,
+    to {
+        box-shadow: 0 0 0 12px transparent;
+    }
+}
+
+@keyframes drift {
+    to {
+        transform: translate(14vmax, 8vmax);
+    }
+}
+
+/* Respect the Windows setting that turns animations off */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+.clickable-rows tbody tr {
+    cursor: pointer;
+}
+
+.selected-row {
+    box-shadow: inset 3px 0 0 var(--mud-palette-secondary);
+}
+
+.mud-avatar.photo-preview {
+    width: 96px;
+    height: 96px;
+    font-size: 2rem;
+}
+
+h1:focus {
+    outline: none;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    padding: 0.6rem 1.25rem;
+    background: #fff4ce;
+    color: #222;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    z-index: 2000;
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    right: 0.75rem;
+    cursor: pointer;
+}

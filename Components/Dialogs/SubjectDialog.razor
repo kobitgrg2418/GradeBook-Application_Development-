@@ -1,0 +1,60 @@
+@inject ISubjectService SubjectService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            @if (_error != "")
+            {
+                <MudAlert Severity="Severity.Error" Class="mb-4">@_error</MudAlert>
+            }
+
+            <MudTextField @bind-Value="Subject.Code" Label="Subject code" Variant="Variant.Outlined" Class="mb-3"
+                          Required="true" RequiredError="Enter a subject code" />
+            <MudTextField @bind-Value="Subject.Name" Label="Subject name" Variant="Variant.Outlined" Class="mb-3"
+                          Required="true" RequiredError="Enter a subject name" />
+            <MudSelect @bind-Value="Subject.ProgrammeId" Label="Programme" Variant="Variant.Outlined" Class="mb-3"
+                       Validation="@(new Func<int, string?>(id => id == 0 ? "Choose a programme" : null))"
+                       ToStringFunc="@(id => Programmes.Find(p => p.Id == id)?.Name ?? "")">
+                @foreach (var programme in Programmes)
+                {
+                    <MudSelectItem Value="programme.Id">@programme.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudNumericField @bind-Value="Subject.CreditHours" Label="Credit hours" Variant="Variant.Outlined"
+                             Min="1" Max="10" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Save subject</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter] public Subject Subject { get; set; } = new();
+    [Parameter] public List<Programme> Programmes { get; set; } = [];
+
+    private MudForm _form = default!;
+    private string _error = "";
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        var result = await SubjectService.SaveAsync(Subject);
+        if (result.Success)
+        {
+            Dialog.Close(DialogResult.Ok(Subject));
+        }
+        else
+        {
+            _error = result.Message;
+        }
+    }
+}

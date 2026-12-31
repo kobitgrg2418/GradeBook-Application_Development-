@@ -1,0 +1,209 @@
+@page "/subjects"
+@inject ISubjectService SubjectService
+@inject ILookupService LookupService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<h1 tabindex="-1">Subjects</h1>
+
+<div class="split-view">
+    <section class="card">
+        <div class="card-title"><span>01</span> All subjects</div>
+        <div class="card-footer mb-4">
+            <div class="hero-number"><CountUp Value="_subjects.Count" /><i></i></div>
+            <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" aria-label="Add subject"
+                    OnClick="@(() => OpenSubjectFormAsync(new Subject()))" />
+        </div>
+
+        <MudTextField @bind-Value="_searchText" Immediate="true" Placeholder="Search by code or name"
+                      aria-label="Search by code or name"
+                      Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+
+        <MudTable T="Subject" Items="_subjects" Filter="MatchesSearch" Hover="true" Dense="true" Elevation="0"
+                  RowsPerPage="6" Class="clickable-rows mt-3"
+                  OnRowClick="@(args => SelectSubjectAsync(args.Item))"
+                  RowClassFunc="@((subject, _) => subject.Id == _selected?.Id ? "selected-row" : "")">
+            <HeaderContent>
+                <MudTh>Code</MudTh>
+                <MudTh>Subject</MudTh>
+                <MudTh>Credits</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Code</MudTd>
+                <MudTd>@context.Name</MudTd>
+                <MudTd>@context.CreditHours</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">No subjects match your search.</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudTablePager HideRowsPerPage="true" />
+            </PagerContent>
+        </MudTable>
+    </section>
+
+    <section class="card">
+        <div class="card-title"><span>02</span> Assessment</div>
+        @if (_selected is null)
+        {
+            <p>Select a subject to see how it is assessed.</p>
+        }
+        else
+        {
+            <div class="d-flex align-center">
+                <div>
+                    <h2>@_selected.Code @_selected.Name</h2>
+                    <div class="card-caption">@ProgrammeName(_selected.ProgrammeId)</div>
+                </div>
+                <MudSpacer />
+                <MudIconButton Icon="@Icons.Material.Outlined.Edit" aria-label="Edit subject"
+                               OnClick="@(() => OpenSubjectFormAsync(_selected))" />
+                <MudIconButton Icon="@Icons.Material.Outlined.Delete" aria-label="Delete subject"
+                               OnClick="@(() => DeleteSubjectAsync(_selected))" />
+            </div>
+
+            <div class="ring-with-legend my-5">
+                <DotRing CentreValue="TotalWeight" CentreSuffix="%" Caption="assigned"
+                         Segments="@([new(TotalWeight, "dot-strong"), new(WeightLeft, "dot-accent")])"
+                         Label="@($"{TotalWeight}% of the weight is assigned")" />
+                <div>
+                    <div class="legend"><b class="dot-strong"></b> Assigned <span class="display-number">@TotalWeight%</span></div>
+                    <div class="legend"><b class="dot-accent"></b> Left <span class="display-number">@WeightLeft%</span></div>
+                </div>
+            </div>
+
+            @if (_components.Count == 0)
+            {
+                <p>No assessment components yet.</p>
+            }
+
+            @foreach (var component in _components)
+            {
+                <div class="component-row" @key="component.Id">
+                    <div>
+                        <div>@component.Name</div>
+                        <div class="card-caption">@component.Type.ToLabel(), out of @component.MaxMarks</div>
+                    </div>
+                    <MudSpacer />
+                    <span class="display-number">@component.Weight%</span>
+                    <MudIconButton Icon="@Icons.Material.Outlined.Edit" Size="Size.Small"
+                                   aria-label="@($"Edit {component.Name}")"
+                                   OnClick="@(() => OpenComponentFormAsync(component))" />
+                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small"
+                                   aria-label="@($"Delete {component.Name}")"
+                                   OnClick="@(() => DeleteComponentAsync(component))" />
+                </div>
+            }
+
+            <MudButton Color="Color.Primary" Variant="Variant.Outlined" Disabled="@(WeightLeft == 0)" Class="mt-4"
+                       StartIcon="@Icons.Material.Filled.Add" OnClick="AddComponentAsync">
+                Add component
+            </MudButton>
+            @if (WeightLeft == 0)
+            {
+                <span class="card-caption ml-3">All 100% is assigned.</span>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private List<Subject> _subjects = [];
+    private List<Programme> _programmes = [];
+    private List<AssessmentComponent> _components = [];
+    private Subject? _selected;
+    private string _searchText = "";
+
+    private int TotalWeight => _components.Sum(c => c.Weight);
+    private int WeightLeft => 100 - TotalWeight;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _programmes = await LookupService.GetProgrammesAsync();
+        _subjects = await SubjectService.GetAllAsync();
+        await SelectSubjectAsync(_subjects.FirstOrDefault());
+    }
+
+    private bool MatchesSearch(Subject subject)
+    {
+        string search = _searchText?.Trim() ?? "";
+        return subject.Code.Contains(search, StringComparison.OrdinalIgnoreCase)
+            || subject.Name.Contains(search, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string ProgrammeName(int id) => _programmes.Find(p => p.Id == id)?.Name ?? "Not set";
+
+    private async Task SelectSubjectAsync(Subject? subject)
+    {
+        _selected = subject;
+        _components = subject is null ? [] : await SubjectService.GetComponentsAsync(subject.Id);
+    }
+
+    private async Task OpenSubjectFormAsync(Subject subject)
+    {
+        var parameters = new DialogParameters<SubjectDialog>
+        {
+            { d => d.Subject, subject.Clone() },
+            { d => d.Programmes, _programmes }
+        };
+
+        string title = subject.Id == 0 ? "Add subject" : "Edit subject";
+        var dialog = await DialogService.ShowAsync<SubjectDialog>(title, parameters, FormOptions);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: Subject saved })
+        {
+            _subjects = await SubjectService.GetAllAsync();
+            await SelectSubjectAsync(saved);
+            Snackbar.Add("Subject saved.", Severity.Success);
+        }
+    }
+
+    private async Task DeleteSubjectAsync(Subject subject)
+    {
+        bool confirmed = await ConfirmAsync("Delete subject?",
+            $"{subject.Name} and its assessment components will be removed.");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        await SubjectService.DeleteAsync(subject.Id);
+        _subjects = await SubjectService.GetAllAsync();
+        await SelectSubjectAsync(null);
+        Snackbar.Add($"{subject.Name} was deleted.", Severity.Info);
+    }
+
+    private Task AddComponentAsync() =>
+        OpenComponentFormAsync(new AssessmentComponent { SubjectId = _selected!.Id, Weight = WeightLeft });
+
+    private async Task OpenComponentFormAsync(AssessmentComponent component)
+    {
+        var parameters = new DialogParameters<ComponentDialog> { { d => d.Component, component.Clone() } };
+
+        string title = component.Id == 0 ? "Add component" : "Edit component";
+        var dialog = await DialogService.ShowAsync<ComponentDialog>(title, parameters, FormOptions);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            await SelectSubjectAsync(_selected);
+            Snackbar.Add("Component saved.", Severity.Success);
+        }
+    }
+
+    private async Task DeleteComponentAsync(AssessmentComponent component)
+    {
+        if (await ConfirmAsync("Delete component?", $"{component.Name} will be removed from this subject."))
+        {
+            await SubjectService.DeleteComponentAsync(component.Id);
+            await SelectSubjectAsync(_selected);
+        }
+    }
+
+    private static readonly DialogOptions FormOptions = new() { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true };
+
+    private async Task<bool> ConfirmAsync(string title, string message) =>
+        await DialogService.ShowMessageBoxAsync(title, message, yesText: "Delete", cancelText: "Cancel") == true;
+}
