@@ -1,3 +1,4 @@
+using GradeBook.Components.Layout;
 using GradeBook.Services;
 using GradeBook.Services.InMemory;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<ILookupService, InMemoryLookupService>();
         builder.Services.AddSingleton<IStudentService, InMemoryStudentService>();
         builder.Services.AddSingleton<ISubjectService, InMemorySubjectService>();
+        builder.Services.AddSingleton<IAuthService, InMemoryAuthService>();
+        builder.Services.AddSingleton<ThemeState>();
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();

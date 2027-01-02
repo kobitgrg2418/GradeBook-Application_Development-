@@ -1,0 +1,78 @@
+@page "/register"
+@layout AuthLayout
+@using System.ComponentModel.DataAnnotations
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<EditForm Model="_input" OnValidSubmit="RegisterAsync" class="auth-form" novalidate>
+    <DataAnnotationsValidator />
+    <h1 tabindex="-1">Create account</h1>
+
+    @if (_error != "")
+    {
+        <MudAlert Severity="Severity.Error" role="alert">@_error</MudAlert>
+    }
+
+    <MudTextField @bind-Value="_input.FullName" For="@(() => _input.FullName)" Label="Full name"
+                  Variant="Variant.Outlined" autocomplete="name" />
+    <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Email"
+                  Variant="Variant.Outlined" InputType="InputType.Email" autocomplete="username" />
+    <PasswordField @bind-Value="_input.Password" For="@(() => _input.Password)"
+                   HelperText="At least 8 characters" AutoComplete="new-password" />
+    <PasswordField @bind-Value="_input.ConfirmPassword" For="@(() => _input.ConfirmPassword)"
+                   Label="Confirm password" AutoComplete="new-password" />
+
+    <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large"
+               FullWidth="true" Disabled="_isBusy">
+        @(_isBusy ? "Creating account..." : "Create account")
+    </MudButton>
+
+    <p>Already have an account? <a href="login">Sign in</a></p>
+</EditForm>
+
+@code {
+    private readonly RegisterInput _input = new();
+    private string _error = "";
+    private bool _isBusy;
+
+    private async Task RegisterAsync()
+    {
+        // Pressing Enter twice would otherwise submit twice.
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = "";
+        var result = await AuthService.RegisterAsync(_input.FullName, _input.Email, _input.Password);
+        _isBusy = false;
+
+        if (result.Success)
+        {
+            Navigation.NavigateTo("");
+        }
+        else
+        {
+            _error = result.Message;
+        }
+    }
+
+    private class RegisterInput
+    {
+        [Required(ErrorMessage = "Enter your full name")]
+        public string FullName { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter your email")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Choose a password")]
+        [MinLength(8, ErrorMessage = "Use at least 8 characters")]
+        public string Password { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter the password again")]
+        [Compare(nameof(Password), ErrorMessage = "The passwords do not match")]
+        public string ConfirmPassword { get; set; } = "";
+    }
+}

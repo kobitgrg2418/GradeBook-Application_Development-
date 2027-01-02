@@ -13,8 +13,9 @@ Finished UI:
 
 - Student Management: list, search, programme filter, paging, add, edit, deactivate, delete, photo
 - Subject and Assessment Management: subjects, components, maximum marks and weights
+- Sign in and register: new accounts, sign out, and pages hidden until you sign in
 
-Data is sample data held in memory, so changes are lost when the app closes. SQLite comes next.
+Data is sample data held in memory, so changes and new accounts are lost when the app closes. SQLite comes next.
 
 ## Folders
 

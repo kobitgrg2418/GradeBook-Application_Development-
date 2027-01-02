@@ -1,0 +1,22 @@
+@inherits LayoutComponentBase
+@inject ThemeState ThemeState
+
+@* Used by the sign-in and register pages, which have no side menu. *@
+
+<MudThemeProvider Theme="AppTheme.Theme" IsDarkMode="ThemeState.IsDarkMode" />
+<MudPopoverProvider />
+
+<div class="app-shell auth-shell @(ThemeState.IsDarkMode ? "theme-dark" : "theme-light")">
+    <aside class="card auth-art">
+        <div class="brand">GradeBook</div>
+        <DotGrade />
+        <div class="card-footer">
+            <span class="card-caption">Student Grade Management System</span>
+            <MudSwitch @bind-Value="ThemeState.IsDarkMode" Color="Color.Secondary" Label="Dark theme" />
+        </div>
+    </aside>
+
+    <main class="card">
+        @Body
+    </main>
+</div>

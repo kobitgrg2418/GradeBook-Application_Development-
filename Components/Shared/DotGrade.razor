@@ -1,0 +1,34 @@
+@* An "A+" drawn on a board of dots. # is a strong dot, + is an accent dot, the rest stays faint. *@
+
+<svg class="dot-grade" viewBox="0 0 130 90" aria-hidden="true">
+    @for (int row = 0; row < Board.Length; row++)
+    {
+        @for (int column = 0; column < Board[row].Length; column++)
+        {
+            <rect class="dot @CssClassFor(Board[row][column])" style="--i: @(row + column)"
+                  x="@(column * 10 + 2)" y="@(row * 10 + 2)" width="6" height="6" />
+        }
+    }
+</svg>
+
+@code {
+    private static readonly string[] Board =
+    [
+        ".............",
+        "..###........",
+        ".#...#...+...",
+        ".#...#...+...",
+        ".#####.+++++.",
+        ".#...#...+...",
+        ".#...#...+...",
+        ".#...#.......",
+        "............."
+    ];
+
+    private static string CssClassFor(char dot) => dot switch
+    {
+        '#' => "dot-strong",
+        '+' => "dot-accent",
+        _ => ""
+    };
+}

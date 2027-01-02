@@ -1,0 +1,65 @@
+@page "/login"
+@layout AuthLayout
+@using System.ComponentModel.DataAnnotations
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+
+<EditForm Model="_input" OnValidSubmit="SignInAsync" class="auth-form" novalidate>
+    <DataAnnotationsValidator />
+    <h1 tabindex="-1">Sign in</h1>
+
+    @if (_error != "")
+    {
+        <MudAlert Severity="Severity.Error" role="alert">@_error</MudAlert>
+    }
+
+    <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Email"
+                  Variant="Variant.Outlined" InputType="InputType.Email" autocomplete="username" />
+    <PasswordField @bind-Value="_input.Password" For="@(() => _input.Password)" />
+
+    <MudButton ButtonType="ButtonType.Submit" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Large"
+               FullWidth="true" Disabled="_isBusy">
+        @(_isBusy ? "Signing in..." : "Sign in")
+    </MudButton>
+
+    <p>New to GradeBook? <a href="register">Create an account</a></p>
+</EditForm>
+
+@code {
+    private readonly LoginInput _input = new();
+    private string _error = "";
+    private bool _isBusy;
+
+    private async Task SignInAsync()
+    {
+        // Pressing Enter twice would otherwise submit twice.
+        if (_isBusy)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _error = "";
+        var result = await AuthService.SignInAsync(_input.Email, _input.Password);
+        _isBusy = false;
+
+        if (result.Success)
+        {
+            Navigation.NavigateTo("");
+        }
+        else
+        {
+            _error = result.Message;
+        }
+    }
+
+    private class LoginInput
+    {
+        [Required(ErrorMessage = "Enter your email")]
+        [EmailAddress(ErrorMessage = "Enter a valid email address")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Enter your password")]
+        public string Password { get; set; } = "";
+    }
+}
